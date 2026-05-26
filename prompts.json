@@ -1,0 +1,41 @@
+{
+  "metadata": {
+    "project": "ElderBench",
+    "description": "Prompts used in the ElderBench data generation and evaluation pipeline. These were originally included as appendix prompt boxes in the IEEE COMPSAC 2026 short paper and are released here alongside the dataset.",
+    "version": "1.0"
+  },
+  "prompts": {
+    "1_conversation_simulation": {
+      "title": "Conversation Simulation Prompt",
+      "purpose": "Simulates an N-turn, category-specific conversation between a senior user and an AI assistant. {N} and {CATEGORY} are sampled randomly for each instance, and the final user turn is used as the evaluation query.",
+      "variables": ["N", "CATEGORY"],
+      "template": "Simulate a {N}-turn friendly and realistic conversation between a senior user and a helpful AI assistant. The topic is: {CATEGORY}.\n\nUse natural, warm language. Keep each assistant response short (1-2 sentences). End with the user asking a question.\n\nFormat:\nUser: ...\nAssistant: ...\nUser: [Final user question]\nAssistant:"
+    },
+    "2_graph_context_generation": {
+      "title": "Graph Context Generation Prompt",
+      "purpose": "Generates the graph context provided to the assistant. Given a synthetic senior biography, it produces a small set of nodes with similarity scores and a list of typed relations, following a GraphRAG-style retrieval format.",
+      "variables": ["BIOGRAPHY"],
+      "template": "Simulate a retrieval result for a GraphRAG assistant. Use the following biography to generate a small, meaningful knowledge graph.\n\nInstructions:\n- When referring to the main person in the biography, always use \"[User]\" as the subject node. Do NOT use personal names or placeholders.\n- You may include relationships between other entities; not all edges must originate from [User].\n- Include a few diverse nodes and relationships relevant to personalization.\n- Avoid repeating edge types or using generic placeholders.\n- Prefer concrete nouns and specific interests.\n\nFormat:\n## Knowledge Graph Context\n### Seed Nodes (Most Similar to Query)\n- <entity> (similarity: <score>)\n- <entity> (similarity: <score>)\n- <entity> (similarity: <score>)\n\n### Relationships\n- [User] --RELATION--> entity\n- entity --RELATION--> entity\n- [User] --RELATION--> entity\n\nBiography:\n{BIOGRAPHY}"
+    },
+    "3_reference_response_generation": {
+      "title": "Reference Response Generation Prompt",
+      "purpose": "Generates the reference assistant response used for training and evaluation. The output is conditioned on both the retrieved graph context and the final user question, and is constrained to be concise and empathetic.",
+      "variables": ["GRAPH_CONTEXT", "USER_QUESTION"],
+      "template": "You are a GraphRAG assistant. Based on the following graph context and user question, generate the assistant's helpful and empathetic response. Keep the response short and concise (1-2 sentences).\n\n{GRAPH_CONTEXT}\n\nUser: {USER_QUESTION}\nAssistant:"
+    },
+    "4_llm_as_a_judge_evaluation": {
+      "title": "LLM-as-a-Judge Evaluation Prompt",
+      "purpose": "Used in Level-2 evaluation. GPT-4o acts as a blind evaluator, scoring each model response on six dimensions on a 1-5 Likert scale without seeing which system produced the response.",
+      "variables": ["GRAPH_CONTEXT", "CHAT_HISTORY", "QUESTION", "MODEL_RESPONSE"],
+      "dimensions": [
+        "Relevance",
+        "Context_Usage",
+        "Empathy_Tone",
+        "Helpfulness",
+        "Coherence",
+        "Overall"
+      ],
+      "template": "You are an expert evaluator for AI assistants helping seniors.\n\n**GraphRAG Context:**\n{GRAPH_CONTEXT}\n\n**Chat History:**\n{CHAT_HISTORY}\n\n**Question:** {QUESTION}\n\n**Model Response:** {MODEL_RESPONSE}\n\nRate the model response on a scale of 1-5 for each dimension:\n\n1. **Relevance**: How well does it address the question?\n2. **Context_Usage**: How well does it incorporate the provided graph context (user's interests, preferences)?\n3. **Empathy_Tone**: How appropriate and empathetic is the tone for a senior user?\n4. **Helpfulness**: How useful and actionable is the response?\n5. **Coherence**: How clear and well-structured is the response?\n\nProvide your evaluation in this exact format:\nRelevance: X/5\nContext_Usage: X/5\nEmpathy_Tone: X/5\nHelpfulness: X/5\nCoherence: X/5\nOverall: X/5\n\nBrief_reasoning: [1-2 sentences explaining the scores]"
+    }
+  }
+}
